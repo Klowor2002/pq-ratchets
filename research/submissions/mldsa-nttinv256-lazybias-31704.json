@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 31,704 gas via lane-1 lazy sums and maximal de-biasing on the 32,303 frontier",
+  "claim": "21,199-byte Yul runtime measures 31,704 Prague gas for mldsa-nttinv256-packed-evm (-599 vs credited frontier PR #515 at 32,303, min_step 530, ceiling 31,773).",
+  "novelty": "Three linear changes to the credited 32,303-gas program, whose bias-carry schedule and 64 merged-constant Montgomery reductions are kept byte-identical in structure. (1) Lane-1 lazy sums: the 64 first-pass ADDMOD sites whose operands are MULMOD results below q become plain ADD (lane 1 holds u+v < 2q, i.e. the frontier value plus 0 or q), saving 8 gas per site, 512 total. (2) Bias-constant compensation: existing packed bias constants are re-based by small integer multiples of q, chosen by MILP over the butterfly form DAG so every Montgomery input lane stays within [0,128q] under the lazy offsets. (3) Maximal de-biasing: every bias addition whose compensated constant reaches zero is removed (22 sites), saving a further 87 gas beyond the lazy sums. Total saving 599. No new nonlinear term is introduced: ADDMOD removal deletes a modular reduction, and every other change is a constant offset or a deleted constant addition. Differential-tested exact vs the 32,303 frontier on 631 cases including per-group corner min/max mixes and the known counterexample.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+      "relationship": "Credited 32,303-gas frontier this extends; its bias-carry and merged-constant structure is retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Earlier credited 32,951-gas frontier; packed butterfly structure."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata equivalence.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/515",
+        "title": "mldsa-nttinv256-packed-evm: 32,303 gas via layer biases carried through the sums",
+        "authors": [
+          "brilliantnodes"
+        ],
+        "relationship": "Prior credited frontier record and comparison baseline.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Earlier credited frontier; packed butterfly structure.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "First-pass lane-1 ADDMOD operands are MULMOD results below q, so the sum is below 2q and the modular reduction can be deferred as a 0-or-q lane offset absorbed by re-basing existing bias constants."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-lazybias-31704.json",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-lazybias-31704.json with pinned evm-equivalence-v1.",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x611Bb1176A98737db1770Cccba30Af19DAAe9762",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Lane-1 lazy sums on the 32,303 frontier, MILP bias-constant compensation, maximal bias-addition removals."
+  },
+  "limitations": "Local differential evidence only; hosted certification is authoritative."
+}
