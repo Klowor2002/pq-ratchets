@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "ML-DSA packed inverse NTT at 32,759 gas via pass-0 shared-bias folding (checker-friendly audit variant)",
+  "claim": "24,002-byte Yul runtime measures 32,759 Prague gas for mldsa-nttinv256-packed-evm (-192 vs credited frontier PR #325 at 32,951; min_step 530, ceiling 32,421 not met). All pass-0 outputs stay mod-q identical to the frontier, so the pinned checker decides it like the frontier (local evidence). Differential-tested exact vs frontier on 778 cases incl. corner mixes and s01-s23 positivity extremes.",
+  "novelty": "Folds the lane-2 diff bias (2^65+3648515, a q-multiple) into the lane-0 ingress extraction once per word: the same biased l0 serves the stage-1 diff (PUSH7 bias replaced by SWAP1+SUB after a PUSH0-style sign form, -3 gas) and makes the lane-2 diff bias-free via swapped DUP order (-6 gas), for +6 extraction cost: net -3 gas/word. No ADDMOD is dropped, so every pass-0 output keeps the frontier's mod-q normal form and the checker's BV-to-Int rep sharing is preserved.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+      "relationship": "Credited 32,951-gas frontier this extends."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/382",
+      "relationship": "Open 32,415-gas lane-1-lazy candidate; correct but hosted checker OOMs (SIGKILL), root-caused in audit notes."
+    }
+  ],
+  "research_direction": "Lower packed ML-DSA inverse NTT gas while keeping all-calldata Z3 equivalence fast.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/325",
+        "title": "ML-DSA packed inverse NTT at 32,951 gas",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Prior credited frontier record and comparison baseline.",
+        "priority_evidence": "Merged frontier record predates this submission."
+      }
+    ],
+    "discovery_basis": "Checker phase profiling (frontier vs PR #382): execution and Int lifting are identical; only the Int solve diverges (0.1s vs >60s timeout) because lazy lane-1 breaks rep sharing. Bias folding inside pass 0 is the remaining sharing-preserving saving."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/mldsa-nttinv256-checkerfriendly-32759.json",
+    "reproduce": "Replay research/artifacts/mldsa-nttinv256-checkerfriendly-32759.json with pinned evm-equivalence-v1 (pnp.fun f13f1c8).",
+    "ratchet": "mldsa-nttinv256-packed-evm"
+  },
+  "dependencies": [
+    {
+      "id": "pr-325",
+      "use": "Prior credited 32,951-gas frontier.",
+      "importance": "Establishes the previous awarded gas record."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x611Bb1176A98737db1770Cccba30Af19DAAe9762",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Pass-0 shared-bias folding; checker phase audit."
+  },
+  "limitations": "Above the 32,421 ceiling (step 192 < 530): not a creditable rung as-is. Local checker and differential evidence only; hosted certification is authoritative."
+}
